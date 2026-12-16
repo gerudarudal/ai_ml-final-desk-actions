@@ -1,0 +1,10 @@
+﻿video,method,added_jitter_mm,below_floor_%,clamped_frames_%
+dance1_xia,제공 방법 (발끝 + clamp),1.262,0.000,9.586
+dance1_xia,P8 뒤꿈치·발끝 4점,1.304,0.000,0.000
+dance1_xia,P8+P9 4점 + 안정화,1.062,0.000,0.000
+dance2_school,제공 방법 (발끝 + clamp),0.879,0.000,21.739
+dance2_school,P8 뒤꿈치·발끝 4점,0.836,0.000,0.000
+dance2_school,P8+P9 4점 + 안정화,0.631,0.000,0.000
+dance3_cathcovs,제공 방법 (발끝 + clamp),1.417,0.000,3.401
+dance3_cathcovs,P8 뒤꿈치·발끝 4점,1.460,0.000,0.000
+dance3_cathcovs,P8+P9 4점 + 안정화,1.048,0.000,0.000

@@ -1,0 +1,10 @@
+﻿config,seed,val_acc,best_epoch,test_video_acc,test_diag_acc,test_front_acc,test_window_acc,hard_video_acc,hard_window_acc,params
+mlp-all,0,0.5514,12,nan,nan,nan,nan,0.0,0.0,388869
+mlp-all,1,0.5353,30,nan,nan,nan,nan,0.0,0.0725,388869
+mlp-all,2,0.546,5,nan,nan,nan,nan,0.0,0.0,388869
+cnn1d-all,0,0.6124,4,nan,nan,nan,nan,0.5,0.4348,52869
+cnn1d-all,1,0.6156,14,nan,nan,nan,nan,0.5,0.4348,52869
+cnn1d-all,2,0.6188,8,nan,nan,nan,nan,0.5,0.4348,52869
+lstm-all,0,0.6317,2,nan,nan,nan,nan,0.5,0.4348,42565
+lstm-all,1,0.5407,6,nan,nan,nan,nan,0.5,0.3768,42565
+lstm-all,2,0.6263,17,nan,nan,nan,nan,0.5,0.3623,42565

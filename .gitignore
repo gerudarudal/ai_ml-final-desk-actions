@@ -1,0 +1,26 @@
+# 원본 영상: 개인정보 → 올리지 않고 키포인트만 올림
+data/videos/
+data/raw_videos/
+*.mp4
+*.mov
+*.avi
+*.mkv
+
+# 스크립트로 다시 만드는 중간 결과 (labels.json은 올림)
+data/processed/
+data/output/
+data/dataset/*.npy
+data/MNIST/
+data/extra_keypoints/
+data/old_keypoints/
+
+# 개인 키·비밀번호
+.env
+
+# Python / 에디터
+__pycache__/
+*.pyc
+.vscode/
+
+# p6_make_variant.py가 만드는 데이터 변형 (다시 생성 가능)
+data/variants/

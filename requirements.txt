@@ -1,0 +1,17 @@
+# Python 3.9
+# 설치: pip install -r requirements.txt
+torch==2.8.0
+torchvision==0.23.0
+pillow==11.3.0
+numpy==1.26.4
+pandas==2.3.3
+scipy==1.13.1
+matplotlib==3.9.4
+mediapipe==0.10.21
+opencv-contrib-python==4.11.0.86
+pytubefix==11.4.0
+scikit-learn==1.6.1
+imageio-ffmpeg==0.6.0
+# p1_youtube.py 다운로드: yt-dlp (최신판은 Python 3.10+ → 별도 설치 후 환경변수 YTDLP로 지정) + node.js
+tqdm==4.70.1
+viser==1.1.1

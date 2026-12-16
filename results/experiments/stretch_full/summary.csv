@@ -1,0 +1,4 @@
+﻿config,params,val_acc,test_video_acc,test_diag_acc,test_front_acc,test_window_acc,hard_video_acc,hard_window_acc
+mlp-all,388869,54.4 ± 0.7,–,–,–,–,0.0 ± 0.0,2.4 ± 3.4
+cnn1d-all,52869,61.6 ± 0.3,–,–,–,–,50.0 ± 0.0,43.5 ± 0.0
+lstm-all,42565,60.0 ± 4.2,–,–,–,–,50.0 ± 0.0,39.1 ± 3.1

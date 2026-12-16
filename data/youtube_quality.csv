@@ -1,0 +1,44 @@
+﻿file,class,source,start,end,angle,split,fps,seconds,detect_rate,arm_visibility,status
+data\raw_keypoints\Typing\yt_2cFwc-twF1U_3150.npz,Typing,https://youtu.be/2cFwc-twF1U,52:30,55:00,side,train,30.0,150.0,1.0,0.798,ok
+data\raw_keypoints\Typing\yt_2cFwc-twF1U_3720.npz,Typing,https://youtu.be/2cFwc-twF1U,1:02:00,1:03:40,side,train,30.0,100.0,1.0,0.791,ok
+data\raw_keypoints\Writing\yt_sDKrYyJocio_1440.npz,Writing,https://youtu.be/sDKrYyJocio,24:00,25:50,diag,train,30.0,110.0,1.0,0.874,ok
+data\raw_keypoints\Writing\yt_sDKrYyJocio_2940.npz,Writing,https://youtu.be/sDKrYyJocio,49:00,50:50,diag,train,30.0,110.0,1.0,0.907,ok
+data\raw_keypoints\Writing\yt_sDKrYyJocio_11700.npz,Writing,https://youtu.be/sDKrYyJocio,3:15:00,3:16:50,diag,train,30.0,110.0,1.0,0.8,ok
+data\raw_keypoints\Writing\yt_6cZ3eD5rRbo_3840.npz,Writing,https://youtu.be/6cZ3eD5rRbo,1:04:00,1:04:35,diag-low,train,60.0,35.0,1.0,0.7,ok
+data\raw_keypoints\Writing\yt_6cZ3eD5rRbo_16860.npz,Writing,https://youtu.be/6cZ3eD5rRbo,4:41:00,4:42:00,diag-low,train,60.0,60.0,1.0,0.686,ok
+data\raw_keypoints\Writing\yt_HnuaKkFKt4A_437.npz,Writing,https://youtu.be/HnuaKkFKt4A,7:17,7:38,front-close,train,30.0,21.0,1.0,0.587,ok
+data\raw_keypoints\Stretching\yt_HnuaKkFKt4A_460.npz,Stretching,https://youtu.be/HnuaKkFKt4A,7:40,7:47,front-close,train,30.0,7.0,1.0,0.674,check: 7초
+data\raw_keypoints\Sleeping\yt_HnuaKkFKt4A_515.npz,Sleeping,https://youtu.be/HnuaKkFKt4A,8:35,8:43,front-close,train,30.0,8.0,1.0,0.677,check: 8초
+data\raw_keypoints\Writing\yt_my1_diag_6.npz,Writing,my1_diag.mp4,0:06,2:24,diag,train,30.0,138.0,1.0,0.944,ok
+data\raw_keypoints\Typing\yt_my1_diag_168.npz,Typing,my1_diag.mp4,2:48,3:50,diag,train,30.0,62.0,1.0,0.945,ok
+data\raw_keypoints\Phone\yt_my1_diag_236.npz,Phone,my1_diag.mp4,3:56,5:06,diag,train,30.0,70.0,1.0,0.829,ok
+data\raw_keypoints\Sleeping\yt_my1_diag_384.npz,Sleeping,my1_diag.mp4,6:24,6:52,diag,train,30.0,28.0,1.0,0.961,ok
+data\raw_keypoints\Stretching\yt_my1_diag_420.npz,Stretching,my1_diag.mp4,7:00,8:18,diag,train,30.0,78.0,1.0,0.649,ok
+data\raw_keypoints\Phone\yt_my2_side_6.npz,Phone,my2_side.mp4,0:06,1:48,side,train,30.0,102.0,1.0,0.68,ok
+data\raw_keypoints\Sleeping\yt_my2_side_150.npz,Sleeping,my2_side.mp4,2:30,3:04,side,train,30.0,34.0,1.0,0.461,check: 팔 visibility 0.46
+data\raw_keypoints\Sleeping\yt_my2_side_198.npz,Sleeping,my2_side.mp4,3:18,3:40,side,train,30.0,22.0,1.0,0.653,ok
+data\raw_keypoints\Typing\yt_my2_side_234.npz,Typing,my2_side.mp4,3:54,5:10,side,train,30.0,76.0,1.0,0.756,ok
+data\raw_keypoints\Writing\yt_my2_side_328.npz,Writing,my2_side.mp4,5:28,6:42,side,train,30.0,74.0,1.0,0.654,ok
+data\raw_keypoints\Sleeping\yt_my1_diag_332.npz,Sleeping,my1_diag.mp4,5:32,5:52,diag,train,30.0,20.0,0.148,0.616,check: 검출 15%
+data\raw_keypoints\Sleeping\yt_my1_diag_360.npz,Sleeping,my1_diag.mp4,6:00,6:18,diag,train,30.0,18.0,0.009,0.645,check: 검출 1%
+data\raw_keypoints\Sleeping\yt_my2_side_114.npz,Sleeping,my2_side.mp4,1:54,2:18,side,train,30.0,24.0,0.346,0.557,check: 검출 35%
+data\raw_keypoints\Stretching\yt_my2_stretch_0.npz,Stretching,my2_stretch.mp4,0:00,0:22,front-close,train,30.0,22.0,1.0,0.597,ok
+data\raw_keypoints\Stretching\yt_my2_stretch_33.npz,Stretching,my2_stretch.mp4,0:33,0:46,front-close,train,30.0,13.0,0.977,0.525,ok
+data\raw_keypoints\Stretching\yt_my3_front_6.npz,Stretching,my3_front.mp4,0:06,1:56,front,train,30.0,110.0,1.0,0.726,ok
+data\raw_keypoints\Phone\yt_my3_front_126.npz,Phone,my3_front.mp4,2:06,3:50,front,train,30.0,104.0,1.0,0.833,ok
+data\raw_keypoints\Typing\yt_my3_front_236.npz,Typing,my3_front.mp4,3:56,5:12,front,train,30.0,76.0,1.0,0.884,ok
+data\raw_keypoints\Sleeping\yt_my3_front_318.npz,Sleeping,my3_front.mp4,5:18,5:34,front,train,30.0,16.0,0.994,0.596,ok
+data\raw_keypoints\Sleeping\yt_my3_front_382.npz,Sleeping,my3_front.mp4,6:22,7:02,front,train,30.0,40.0,1.0,0.933,ok
+data\raw_keypoints\Writing\yt_my3_front_436.npz,Writing,my3_front.mp4,7:16,8:32,front,train,30.0,76.0,1.0,0.881,ok
+data\hard_test_keypoints\Phone\yt_hard1_front_36.npz,Phone,hard1_front.mp4,0:36,0:56,front-close-low,hard,30.0,20.0,1.0,0.658,ok
+data\hard_test_keypoints\Sleeping\yt_hard1_front_78.npz,Sleeping,hard1_front.mp4,1:18,1:34,front-close-low,hard,30.0,16.0,0.979,0.354,check: 팔 visibility 0.35
+data\test_keypoints\Writing\yt_test1_front_0.npz,Writing,test1_front.mp4,0:00,0:32,front-low,test,30.0,32.0,1.0,0.697,ok
+data\test_keypoints\Phone\yt_test1_front_38.npz,Phone,test1_front.mp4,0:38,1:02,front-low,test,30.0,24.0,1.0,0.853,ok
+data\test_keypoints\Stretching\yt_test1_front_66.npz,Stretching,test1_front.mp4,1:06,1:32,front-low,test,30.0,26.0,1.0,0.653,ok
+data\test_keypoints\Typing\yt_test1_front_98.npz,Typing,test1_front.mp4,1:38,2:04,front-low,test,30.0,26.0,1.0,0.641,ok
+data\test_keypoints\Sleeping\yt_test1_front_132.npz,Sleeping,test1_front.mp4,2:12,2:54,front-low,test,30.0,42.0,0.976,0.482,check: 팔 visibility 0.48
+data\test_keypoints\Typing\yt_test1_front_180.npz,Typing,test1_front.mp4,3:00,3:54,front-low,test,30.0,54.0,1.0,0.726,ok
+data\test_keypoints\Writing\yt_test1_front_240.npz,Writing,test1_front.mp4,4:00,4:40,front-low,test,30.0,40.0,1.0,0.728,ok
+data\test_keypoints\Sleeping\yt_test1_front_286.npz,Sleeping,test1_front.mp4,4:46,5:22,front-low,test,30.0,36.0,1.0,0.648,ok
+data\test_keypoints\Stretching\yt_test1_front_328.npz,Stretching,test1_front.mp4,5:28,5:48,front-low,test,30.0,20.0,1.0,0.781,ok
+data\test_keypoints\Phone\yt_test1_front_364.npz,Phone,test1_front.mp4,6:04,6:42,front-low,test,30.0,38.0,1.0,0.785,ok
