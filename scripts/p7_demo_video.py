@@ -17,6 +17,9 @@
 # 사용: python scripts/p7_demo_video.py [영상 파일 이름] [--hands]   (기본 test1_front.mp4)
 #   --hands (평가 이후): Pose + 손가락 관절 + 휴대폰 위치 MLP (checkpoints/mlp_hands_phone.pth, p8 --save-model)
 #           손 21점과 휴대폰 상자도 화면에 그림 → demo_<영상이름>_hands.mp4, capture_hands_<번호>_<Class>.png
+#   몸 관절 33개(모델 입력)도 화면에 그림. 저장된 키포인트는 world 좌표(미터)라 화면에 찍을 수 없어서,
+#   p1과 같은 설정의 MediaPipe Pose로 보여 줄 구간만 다시 검출해 화면 좌표를 얻는다
+#   (results/demo/pose2d_<영상이름>.npz 에 저장해 두고 재사용). --no-skeleton 이면 그리지 않음
 import csv
 import json
 import sys
@@ -34,6 +37,7 @@ from p3_train_mlp import ActionMLP  # noqa: E402  (학습과 같은 모델)
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 HANDS = "--hands" in sys.argv
+SKELETON = "--no-skeleton" not in sys.argv
 VIDEO = ARGS[0] if ARGS else "test1_front.mp4"
 VIDEO_PATH = ROOT / "data" / "raw_videos" / "youtube" / VIDEO
 LIST_PATH = ROOT / "data" / "youtube_list.csv"
@@ -94,6 +98,61 @@ def predict_segment(model, path):
     with torch.no_grad():
         prob = torch.softmax(model(torch.from_numpy(X)), 1).numpy()
     return [(int(idx[s + SEQ - 1]), p) for s, p in zip(starts, prob)]
+
+
+def pose2d(cap, segs, size, src_fps):
+    """구간마다 처음 CLIP_SEC초의 화면 좌표 관절 {구간 번호: (T,33,3) [x, y, visibility]} (없는 프레임은 NaN)"""
+    cache = OUT_DIR / f"pose2d_{Path(VIDEO).stem}.npz"
+    if cache.exists():
+        d = np.load(cache)
+        return {int(k): d[k] for k in d.files}
+    import mediapipe as mp
+    out = {}
+    step = max(1, round(src_fps / FPS))
+    for i, (cls, s0, s1) in enumerate(segs, 1):
+        n = int(min(CLIP_SEC, s1 - s0) * FPS)
+        arr = np.full((n, 33, 3), np.nan, np.float32)
+        pose = mp.solutions.pose.Pose(static_image_mode=False, model_complexity=2, smooth_landmarks=True,
+                                      min_detection_confidence=0.5, min_tracking_confidence=0.5)  # p1과 같은 설정
+        cap.set(cv2.CAP_PROP_POS_FRAMES, int(round(s0 * src_fps)))
+        for t in range(n):
+            for _ in range(step):
+                ok, frame = cap.read()
+            if not ok:
+                break
+            r = pose.process(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
+            if r.pose_landmarks:
+                arr[t] = [[lm.x, lm.y, lm.visibility] for lm in r.pose_landmarks.landmark]
+        pose.close()
+        out[i] = arr
+        print(f"  몸 관절 화면 좌표: 구간 {i}/{len(segs)} {cls}", flush=True)
+    np.savez_compressed(cache, **{str(k): v for k, v in out.items()})
+    return out
+
+
+POSE_LINKS = [(11, 12), (11, 13), (13, 15), (12, 14), (14, 16), (11, 23), (12, 24), (23, 24), (23, 25), (25, 27),
+              (24, 26), (26, 28), (15, 17), (15, 19), (15, 21), (16, 18), (16, 20), (16, 22), (17, 19), (18, 20),
+              (0, 1), (1, 2), (2, 3), (3, 7), (0, 4), (4, 5), (5, 6), (6, 8), (9, 10)]
+
+
+def draw_pose(frame, pts):
+    """몸 관절 33개: 흰 선 + 분홍 점. visibility < 0.5(가려진 관절, 품질 기준과 같은 값)는 회색 빈 원"""
+    if pts is None or np.isnan(pts[0, 0]):
+        return frame
+    H, W = frame.shape[:2]
+    xy = (pts[:, :2] * [W, H]).astype(int)
+    vis = pts[:, 2] >= 0.5
+    for a, b in POSE_LINKS:
+        col = (255, 255, 255) if vis[a] and vis[b] else (150, 150, 150)
+        cv2.line(frame, tuple(xy[a]), tuple(xy[b]), (40, 40, 40), 5, cv2.LINE_AA)
+        cv2.line(frame, tuple(xy[a]), tuple(xy[b]), col, 2, cv2.LINE_AA)
+    for k in range(33):
+        if vis[k]:
+            cv2.circle(frame, tuple(xy[k]), 5, (180, 80, 255), -1, cv2.LINE_AA)
+            cv2.circle(frame, tuple(xy[k]), 5, (40, 40, 40), 1, cv2.LINE_AA)
+        else:
+            cv2.circle(frame, tuple(xy[k]), 5, (150, 150, 150), 2, cv2.LINE_AA)
+    return frame
 
 
 HAND_LINKS = [(0, 1), (1, 2), (2, 3), (3, 4), (0, 5), (5, 6), (6, 7), (7, 8), (5, 9), (9, 10), (10, 11),
@@ -194,6 +253,7 @@ def main():
                                          pix_fmt_out="yuv420p", quality=None, macro_block_size=2,
                                          output_params=["-crf", "27", "-preset", "medium"])
     writer.send(None)
+    p2d = pose2d(cap, segs, size, src_fps) if SKELETON else {}
     send = lambda f: writer.send(np.ascontiguousarray(cv2.cvtColor(f, cv2.COLOR_BGR2RGB)))  # noqa: E731
 
     for f in card(size, [("책상 위 학습 행동 인식 데모", 40, WHITE),
@@ -226,6 +286,8 @@ def main():
             if not ok:
                 break
             frame = cv2.resize(frame, size, interpolation=cv2.INTER_AREA)
+            if SKELETON and i in p2d and t < len(p2d[i]):
+                frame = draw_pose(frame, p2d[i][t])
             if HANDS:
                 frame = draw_hands(frame, hp, t)
             done = [w for w in wins if w[0] <= t]
