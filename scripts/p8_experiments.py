@@ -14,6 +14,9 @@
 #
 # 출력: results/experiments/hands_phone/summary.md, summary.csv, per_class.csv, cm_<설정>.png
 # 사용: python scripts/p8_experiments.py [--models mlp cnn1d]
+#       python scripts/p8_experiments.py --save-model
+#         → MLP Pose+손+폰을 seed 0으로 학습해 checkpoints/mlp_hands_phone.pth 저장 (p7 --hands 데모용)
+#           seed는 미리 0으로 정함 (테스트 점수로 seed를 고르지 않음)
 import argparse
 import csv
 import json
@@ -37,6 +40,8 @@ import p6_experiments as p6  # noqa: E402  (같은 모델 정의)
 
 HAND_ROOT = ROOT / "data" / "hand_keypoints"
 OUT_DIR = ROOT / "results" / "experiments" / "hands_phone"
+MODEL_OUT = ROOT / "checkpoints" / "mlp_hands_phone.pth"
+SAVE_INPUT = "pose+hands+phone"
 INPUTS = ["pose", "pose+hands", "pose+phone", "pose+hands+phone"]
 SEEDS = [0, 1, 2]
 
@@ -132,14 +137,24 @@ def run(model_name, inp, seed, labels, segs):
             wp += prob.argmax(1).tolist()
     vt, vp = np.array(vt), np.array(vp)
     return {"val": best, "test": float((vt == vp).mean()), "win": float((np.array(wt) == np.array(wp)).mean()),
-            "n_feat": Xtr.shape[2]}, vt, vp
+            "n_feat": Xtr.shape[2]}, vt, vp, model
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", nargs="*", default=["mlp", "cnn1d"])
+    ap.add_argument("--save-model", action="store_true")
     args = ap.parse_args()
     labels, segs = load_all()
+    if args.save_model:
+        r, vt, vp, model = run("mlp", SAVE_INPUT, 0, labels, segs)
+        torch.save(model.state_dict(), MODEL_OUT)
+        names = [n for n, _ in sorted(labels.items(), key=lambda kv: kv[1])]
+        print(f"저장: {MODEL_OUT.relative_to(ROOT)}  (mlp {SAVE_INPUT}, seed 0, 입력 {r['n_feat']})  "
+              f"val {r['val'] * 100:.1f}%  test {(vt == vp).sum()}/{len(vt)}")
+        for t, q, (_, f, *_x) in zip(vt, vp, segs["test"]):
+            print(f"  {'O' if t == q else 'X'} {f:<40} → {names[q]}")
+        return
     names = [n for n, _ in sorted(labels.items(), key=lambda kv: kv[1])]
     print(f"구간: train {len(segs['train'])}, val {len(segs['val'])}, test {len(segs['test'])}")
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -148,7 +163,7 @@ def main():
         for inp in INPUTS:
             res, T, P = [], [], []
             for s in SEEDS:
-                r, vt, vp = run(m, inp, s, labels, segs)
+                r, vt, vp, _ = run(m, inp, s, labels, segs)
                 res.append(r)
                 T += vt.tolist()
                 P += vp.tolist()
