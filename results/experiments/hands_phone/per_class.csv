@@ -1,0 +1,9 @@
+﻿config,Phone,Sleeping,Stretching,Typing,Writing,total
+mlp-pose,0/6,5/6,6/6,4/6,5/6,20/30
+mlp-pose+hands,3/6,4/6,6/6,5/6,4/6,22/30
+mlp-pose+phone,1/6,3/6,5/6,1/6,4/6,14/30
+mlp-pose+hands+phone,5/6,4/6,6/6,5/6,5/6,25/30
+cnn1d-pose,0/6,5/6,6/6,3/6,5/6,19/30
+cnn1d-pose+hands,3/6,3/6,6/6,5/6,3/6,20/30
+cnn1d-pose+phone,2/6,4/6,6/6,1/6,5/6,18/30
+cnn1d-pose+hands+phone,5/6,4/6,6/6,6/6,4/6,25/30

@@ -166,6 +166,14 @@ python scripts/p6_experiments.py --class-weight --norm --tag final_A
 #    스트레칭 데이터 변형(잘라 쓴 구간 A vs 전체 B) 비교 → results/experiments/final_B/
 python scripts/p6_make_variant.py stretch_full
 python scripts/p6_experiments.py --norm --raw-dir data/variants/stretch_full --tag final_B
+
+# 7) (테스트 원본 영상이 있을 때만) 데모 영상: 1초 창 예측 라벨을 영상 위에 표시 → results/demo/
+python scripts/p7_demo_video.py test1_front.mp4
+
+# 8) (평가 이후) 손가락 관절·휴대폰 위치 추가 실험
+#    추출은 원본 영상이 있을 때만 필요 (결과 npz가 data/hand_keypoints/에 들어 있음)
+python scripts/p8_extract_hands_phone.py --split train   # + --split test
+python scripts/p8_experiments.py                          # → results/experiments/hands_phone/
 ```
 
 CPU에서 2)~4)는 몇 분, 6)은 설정 24개 × seed 3개라 1시간 정도 걸립니다.
@@ -199,14 +207,33 @@ CPU에서 2)~4)는 몇 분, 6)은 설정 24개 × seed 3개라 1시간 정도 �
 | 무작위 val 분할은 파일 1개만 바뀌어도 val 영상이 통째로 바뀜 (A/B 비교 불가, 같은 영상 조각이 train·val에 섞임) | val을 45° 영상 전체로 고정 | A/B 차이 7.6%p → 3.9%p, 테스트는 B가 더 낮음 | 처음 차이는 분할이 만든 착시 → 잘라 쓴 A 유지 |
 | 하체는 책상에 가려 MediaPipe 추측값 | 상반신 관절(0~22)만 사용 | 1D-CNN val 56.0 → 60.2 | 잡음 입력 제거 |
 | 대부분을 Writing으로 예측 (학습 창 Writing 1184 vs Sleeping 234) | 클래스 가중치 CrossEntropy | MLP val 56.0 → 55.8 | 불균형은 원인이 아님 |
-| val 영상을 바꾸면 쏠리는 클래스만 바뀜 (Writing → Typing). world 좌표 축이 카메라 기준 (측면 −80°, 45° +13°, 정면 −11°) | 1초 창마다 어깨선을 정면으로 돌리는 회전 정규화 | 전신 val +1.8~2.7%p, 테스트 변화 없음 | 카메라 각도는 원인의 일부 |
-| 테스트 Phone 0/6 (Writing·Stretching으로 오분류) | (다음 단계) | – | 손가락 움직임이 Pose에 안 남음 → MediaPipe Hands 필요 |
+| val 영상을 바꾸면 쏠리는 클래스만 바뀜 (Writing → Typing). world 좌표 축이 카메라 기준 (측면 −80°, 45° +13°, 정면 −11°) | 1초 창마다 어깨선을 정면으로 돌리는 회전 정규화 | 전신 val +1.8~2.7%p, 테스트 합계 같음 (단 Typing 4→6, Writing 5→3) | 카메라 각도는 원인의 일부 |
+| 테스트 Phone 0/6 (Writing·Stretching으로 오분류) | (평가 이후) 손가락 관절 + 휴대폰 위치 입력 추가 | 아래 "평가 이후 변경 사항" | 손가락·물체 정보가 Pose에 없음 |
 
 ### 한계
 - **Phone ↔ Writing ↔ Typing**: 앉아서 고개 숙이고 손이 책상 근처인 자세가 같고, 차이는 손가락 움직임뿐이라 Pose 33점으로는 구분이 어렵습니다. Phone은 학습 영상도 가장 적습니다(3구간).
 - 테스트가 10구간이라 숫자가 크게 흔들립니다. 모든 실험을 seed 3개로 반복했습니다.
 - 학습·테스트에 같은 사람이 등장합니다.
 - `results/experiments/` 바로 아래 파일은 val을 고정하기 전(무작위 분할) 결과로, 비교 기록용입니다.
+
+### 평가 이후 변경 사항 (12/17 서술형 평가 이후)
+위 내용(Baseline, 비교 실험 final_A/B)은 평가 때와 같습니다. 평가 이후에 아래만 추가했습니다.
+
+1. **데모 영상 스크립트 (`p7_demo_video.py`)** — 테스트 영상 위에 1초 창 예측·정답·클래스별 확률을 표시. 모델과 결과는 바꾸지 않음(6/10, p5와 같음). 데모 영상은 얼굴이 나와 저장소에 올리지 않음.
+2. **손가락 관절 + 휴대폰 위치 실험 (`p8_extract_hands_phone.py`, `p8_experiments.py`)**
+   - 왜: 모든 설정에서 테스트 Phone이 0/6이었고, 원인을 "손가락·폰 정보가 Pose에 없음"으로 진단했기 때문.
+   - 무엇: MediaPipe Hands(양손 21점, 손 중심 미터 좌표)와 물체 검출(EfficientDet-Lite0, COCO "cell phone")을 Pose와 같은 프레임 번호로 추출해 입력에 붙임. 데이터·val·테스트·학습 설정·seed는 그대로 두고 **입력만** 바꿔 Pose / +손 / +휴대폰 / +둘 다를 비교.
+   - 결과 (seed 0·1·2 평균, 전체 표: `results/experiments/hands_phone/summary.md`):
+
+     | 입력 | 모델 | val (%) | 테스트 구간 (%) | Phone | Sleeping | Typing | Writing |
+     |---|---|---|---|---|---|---|---|
+     | Pose | MLP | 56.0 ± 0.1 | 66.7 ± 4.7 | 0/6 | 5/6 | 4/6 | 5/6 |
+     | + 손 | MLP | 58.8 ± 1.8 | 73.3 ± 9.4 | 3/6 | 4/6 | 5/6 | 4/6 |
+     | + 폰 | MLP | 53.9 ± 0.2 | 46.7 ± 4.7 | 1/6 | 3/6 | 1/6 | 4/6 |
+     | + 손 + 폰 | MLP | 57.2 ± 1.7 | **83.3 ± 12.5** | **5/6** | 4/6 | 5/6 | 5/6 |
+     | + 손 + 폰 | 1D-CNN | 69.7 ± 1.3 | **83.3 ± 9.4** | **5/6** | 4/6 | 6/6 | 4/6 |
+
+   - 해석: 손 + 폰을 함께 넣으면 Phone 0/6 → 5/6 (진단 확인). 폰 위치만 넣으면 폰을 쓰지 않는 장면에서도 폰이 검출되어 오히려 나빠짐. 손이 안 보이는 졸기 구간은 5/6 → 4/6으로 떨어짐. Baseline과 데모 영상은 바꾸지 않음.
 
 ---
 
@@ -234,6 +261,9 @@ scripts/
   p5_evaluate.py              [기말] 테스트 전체 평가 + 혼동행렬
   p6_experiments.py           [기말] 비교 실험 (모델·관절·가중치·정규화·반전, seed 3개)
   p6_make_variant.py          [기말] 데이터 변형(A/B) 폴더 생성
+  p7_demo_video.py            [기말] 데모 영상 (테스트 영상 + 예측 라벨)
+  p8_extract_hands_phone.py   [기말·평가 이후] 손가락 관절 + 휴대폰 위치 추출
+  p8_experiments.py           [기말·평가 이후] Pose vs +손 vs +휴대폰 비교
 utils/viser_test.py           3D 키포인트 재생 (Viser)
 output/mnist_results/         [MNIST] 학습 곡선, 손글씨 결과, results.json, 가중치(.pt)
 my_digits/                    [MNIST] 직접 쓴 손글씨 사진 (파일 이름 = 정답)
@@ -247,10 +277,13 @@ data/
   youtube_list.csv            [기말] 구간 목록 (클래스, 영상, 시작, 끝, 각도, split)
   youtube_quality.csv         [기말] 구간별 검출률·visibility
   val_split.json              [기말] 고정 val 영상
+  hand_keypoints/<split>/<Class>/  [기말·평가 이후] 손 21점×2, 휴대폰 [점수, x, y, w, h]
+  hand_quality.csv            [기말·평가 이후] 구간별 손·휴대폰 검출률
   dataset/labels.json         [기말] 라벨 번호
 results/
   processing/                 [Processing] 지표 CSV, 그림(fig1~6), Unity 비교 스틸
   confusion_matrix*.png, classification_report.txt, test_predictions.csv   [기말] Baseline 평가
   experiments/final_A/, final_B/   [기말] 비교 실험 표·혼동행렬
+  experiments/hands_phone/    [기말·평가 이후] 손·휴대폰 입력 비교
 checkpoints/best_mlp.pth      [기말] 학습된 Baseline MLP
 ```
