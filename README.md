@@ -176,6 +176,8 @@ python scripts/p8_extract_hands_phone.py --split train   # + --split test
 python scripts/p8_experiments.py                          # → results/experiments/hands_phone/
 python scripts/p8_experiments.py --save-model             # MLP Pose+손+폰, seed 0 → checkpoints/mlp_hands_phone.pth
 python scripts/p7_demo_video.py test1_front.mp4 --hands   # 손·폰 모델 데모 영상 (원본 영상이 있을 때만)
+python scripts/p9_hand_fallback.py                       # 손이 안 보이는 창은 Pose 모델로 → results/experiments/hand_fallback/
+python scripts/p10_hand_dropout.py                       # 학습 때 손 입력 30% 지우기 → results/experiments/hand_dropout/
 ```
 
 CPU에서 2)~4)는 몇 분, 6)은 설정 24개 × seed 3개라 1시간 정도 걸립니다.
@@ -210,7 +212,9 @@ CPU에서 2)~4)는 몇 분, 6)은 설정 24개 × seed 3개라 1시간 정도 �
 | 하체는 책상에 가려 MediaPipe 추측값 | 상반신 관절(0~22)만 사용 | 1D-CNN val 56.0 → 60.2 | 잡음 입력 제거 |
 | 대부분을 Writing으로 예측 (학습 창 Writing 1184 vs Sleeping 234) | 클래스 가중치 CrossEntropy | MLP val 56.0 → 55.8 | 불균형은 원인이 아님 |
 | val 영상을 바꾸면 쏠리는 클래스만 바뀜 (Writing → Typing). world 좌표 축이 카메라 기준 (측면 −80°, 45° +13°, 정면 −11°) | 1초 창마다 어깨선을 정면으로 돌리는 회전 정규화 | 전신 val +1.8~2.7%p, 테스트 합계 같음 (단 Typing 4→6, Writing 5→3) | 카메라 각도는 원인의 일부 |
-| 테스트 Phone 0/6 (Writing·Stretching으로 오분류) | (평가 이후) 손가락 관절 + 휴대폰 위치 입력 추가 | 아래 "평가 이후 변경 사항" | 손가락·물체 정보가 Pose에 없음 |
+| 테스트 Phone 0/6 (Writing·Stretching으로 오분류) | (평가 이후) 손가락 관절 + 휴대폰 위치 입력 추가 | Phone 0/6 → 5/6, 테스트 66.7 → 83.3 (아래) | 진단 확인. 손이 안 보이는 구간은 새로 틀림 |
+| 손 입력 추가 후 손이 거의 안 잡힌 구간(Typing 1:38, 손 검출 3%)을 새로 틀림 | (평가 이후) 손 검출률 < 0.5인 창은 Pose 모델 확률 사용 | 테스트 3 seed 합 MLP 25 → 27/30, CNN 25 → 23/30 | 모델마다 반대 → 일관된 개선 아님 |
+| 손 없는 창을 학습 때 거의 못 봐서(학습 창의 7.5%) 0 입력에 아무렇게나 답한다는 가설 | (평가 이후) 학습 때 창의 30%에서 손 입력을 0으로 지움 | val MLP 57.2 → 56.0, CNN 69.7 → 65.8; 테스트 25 → 21/30, 25 → 23/30; Phone 5 → 3/6, 2/6 | 가설 기각. 손 없는 창은 정보 자체가 부족 → 데이터 쪽(손이 보이게 촬영)으로 풀어야 함 |
 
 ### 한계
 - **Phone ↔ Writing ↔ Typing**: 앉아서 고개 숙이고 손이 책상 근처인 자세가 같고, 차이는 손가락 움직임뿐이라 Pose 33점으로는 구분이 어렵습니다. Phone은 학습 영상도 가장 적습니다(3구간).
@@ -238,6 +242,21 @@ CPU에서 2)~4)는 몇 분, 6)은 설정 24개 × seed 3개라 1시간 정도 �
    - 데모 영상 두 개 모두 모델 입력인 몸 관절 33개를 화면에 그림(p7이 같은 설정의 MediaPipe Pose로 화면 좌표를 다시 검출, 예측에는 쓰지 않음).
    - 손·폰 모델 데모 영상 (추가): seed 0으로 미리 정해 학습한 MLP Pose+손+폰으로 같은 테스트 영상에 예측과 손 21점·휴대폰 상자를 표시. 구간 7/10 정답(휴대폰 0:38·타이핑 3:00을 새로 맞힘, 손이 화면 밖인 타이핑 1:38은 새로 틀림). 원래 Baseline 데모 영상은 그대로 둠.
    - 해석: 손 + 폰을 함께 넣으면 Phone 0/6 → 5/6 (진단 확인). 폰 위치만 넣으면 폰을 쓰지 않는 장면에서도 폰이 검출되어 오히려 나빠짐. 손이 안 보이는 졸기 구간은 5/6 → 4/6으로 떨어짐. Baseline과 데모 영상은 바꾸지 않음.
+3. **손이 안 보일 때의 두 시도 (`p9_hand_fallback.py`, `p10_hand_dropout.py`)** — 2.에서 손이 거의 안 잡힌 구간을 새로 틀린 것을 모델 쪽에서 고쳐 보려 함. 둘 다 p8과 같은 데이터·val·학습 설정·seed 0·1·2이고, 손을 쓰지 않은 행·지우지 않은 행은 p8과 같은 숫자.
+   - **넘기기 (p9)**: 창(30프레임)마다 손 검출률 r(한 손이라도 잡힌 프레임 비율)이 0.5 미만이면 Pose 모델, 아니면 Pose+손+폰 모델의 확률을 사용. 기준 0.5는 미리 정함(val로 고른 값도 같은 결과, val 구간 정확도는 모든 기준에서 같아 구분하지 못함).
+   - **손 지우기 (p10)**: Pose+손+폰 모델을 학습할 때 창마다 확률 0.3으로 손 입력(손 관절·검출 여부·폰~손목 거리)을 0으로 지움. 0.3은 미리 정함.
+   - 결과 (테스트 구간, seed 3개 평균; 클래스별·합은 3 seed 합. 전체 표: `results/experiments/hand_fallback/summary.md`, `hand_dropout/summary.md`):
+
+     | 설정 | 모델 | val 창 (%) | 테스트 구간 (%) | Phone | Sleeping | Typing | 합 | 손 없는 창 정답 |
+     |---|---|---|---|---|---|---|---|---|
+     | Pose+손+폰 (p8) | MLP | 57.2 ± 1.7 | 83.3 ± 12.5 | 5/6 | 4/6 | 5/6 | 25/30 | 120/294 |
+     | 넘기기 (p9) | MLP | (같은 모델) | **90.0 ± 8.2** | 5/6 | 5/6 | 6/6 | **27/30** | 146/294 (Pose 모델) |
+     | 손 지우기 0.3 (p10) | MLP | 56.0 ± 1.5 | 70.0 ± 14.1 | 3/6 | 5/6 | 3/6 | 21/30 | 74/294 |
+     | Pose+손+폰 (p8) | 1D-CNN | 69.7 ± 1.3 | 83.3 ± 9.4 | 5/6 | 4/6 | 6/6 | 25/30 | 157/294 |
+     | 넘기기 (p9) | 1D-CNN | (같은 모델) | 76.7 ± 4.7 | 5/6 | 3/6 | 5/6 | 23/30 | 128/294 (Pose 모델) |
+     | 손 지우기 0.3 (p10) | 1D-CNN | 65.8 ± 1.6 | 76.7 ± 4.7 | 2/6 | 5/6 | 5/6 | 23/30 | 137/294 |
+
+   - 해석: 넘기기는 MLP에서만 도움(손 없는 창에서 MLP는 Pose 모델이 더 정확, CNN은 손·폰 모델이 더 정확)이고 차이도 30회 중 ±2라 일관된 개선이 아님. 손 지우기는 val부터 떨어지고 Phone이 무너졌으며(손 단서를 덜 쓰게 됨) 손 없는 창도 나아지지 않아 **가설 기각**. 손이 안 보이는 창의 실패는 "0 입력을 처음 봐서"가 아니라 **구분할 정보가 화면에 없어서**로 보이며, 다음 단계는 모델이 아니라 데이터 쪽(손이 보이도록 카메라 높이·각도, 손 부분을 잘라 다시 검출)이다. 데모 모델은 바꾸지 않음.
 
 ---
 
@@ -268,6 +287,8 @@ scripts/
   p7_demo_video.py            [기말] 데모 영상 (테스트 영상 + 예측 라벨)
   p8_extract_hands_phone.py   [기말·평가 이후] 손가락 관절 + 휴대폰 위치 추출
   p8_experiments.py           [기말·평가 이후] Pose vs +손 vs +휴대폰 비교 (--save-model: 데모용 모델 저장)
+  p9_hand_fallback.py         [기말·평가 이후] 손이 안 보이는 창은 Pose 모델로 넘기기
+  p10_hand_dropout.py         [기말·평가 이후] 학습 때 손 입력 지우기 증강
 utils/viser_test.py           3D 키포인트 재생 (Viser)
 output/mnist_results/         [MNIST] 학습 곡선, 손글씨 결과, results.json, 가중치(.pt)
 my_digits/                    [MNIST] 직접 쓴 손글씨 사진 (파일 이름 = 정답)
@@ -289,6 +310,7 @@ results/
   confusion_matrix*.png, classification_report.txt, test_predictions.csv   [기말] Baseline 평가
   experiments/final_A/, final_B/   [기말] 비교 실험 표·혼동행렬
   experiments/hands_phone/    [기말·평가 이후] 손·휴대폰 입력 비교
+  experiments/hand_fallback/, hand_dropout/  [기말·평가 이후] 손이 안 보일 때의 두 시도
 checkpoints/best_mlp.pth      [기말] 학습된 Baseline MLP
 checkpoints/mlp_hands_phone.pth  [기말·평가 이후] MLP Pose+손+폰 (seed 0, 손·폰 데모용)
 ```
