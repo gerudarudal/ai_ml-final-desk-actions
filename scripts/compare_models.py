@@ -5,7 +5,7 @@ Needs the weights saved by scripts/my_mnist.py:
     output/mnist_results/baseline_mlp.pt
     output/mnist_results/my_mlp.pt
 
-Run from the final_project folder:
+Run from the repository root (the folder that contains README.md):
     python scripts/compare_models.py                 # MNIST test set only
     python scripts/compare_models.py <digits folder> # + my handwritten digits (files named like 7.jpg)
 """

@@ -7,7 +7,7 @@ Photo (black pen on white paper) -> MNIST-style 28x28 input:
   3. crop to the digit, thicken the thin pen stroke
   4. resize so the longer side is 20 px, paste into 28x28, center by center of mass
 
-Usage (from the final_project folder, after running scripts/my_mnist.py):
+Usage (from the repository root, after running scripts/my_mnist.py):
     python scripts/predict_my_digits.py <folder with images named like 7.jpg>
 """
 import os

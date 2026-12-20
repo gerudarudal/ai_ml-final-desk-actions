@@ -9,7 +9,7 @@ My MLP   : 784 -> [Linear 512 -> BN -> ReLU -> Dropout]
 Fair comparison: same data, Adam(lr=1e-3), batch 64, 10 epochs,
 same Softmax + hand-written cross-entropy, same random seed.
 
-Run from the final_project folder:
+Run from the repository root (the folder that contains README.md):
     python scripts/my_mnist.py
 Outputs are saved to output/mnist_results/.
 """

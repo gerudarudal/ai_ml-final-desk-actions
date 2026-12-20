@@ -15,6 +15,8 @@
 pip install -r requirements.txt
 ```
 
+모든 명령은 **레포 최상위 폴더(README.md가 있는 폴더)에서** 실행합니다. 코드의 경로는 모두 이 폴더 기준 상대 경로라, ZIP으로 받아 폴더 이름이 바뀌어도(`ai_ml-final-desk-actions-main`) 그대로 동작합니다.
+
 원본 영상은 개인정보·저작권 때문에 저장소에 없습니다. 대신 **영상에서 추출한 키포인트**가 들어 있어 키포인트 다음 단계부터 다시 실행할 수 있습니다.
 
 ---
@@ -159,6 +161,7 @@ python scripts/p3_train_mlp.py
 python scripts/p5_evaluate.py
 
 # 5) 테스트 영상 1개 예측 (모든 창의 확률 평균) + Viser 3D 재생
+#    예측을 출력한 뒤 3D 뷰어 서버가 켜진 채로 기다림 → 브라우저에서 http://localhost:8080, 끝내려면 Ctrl+C
 python scripts/p4_predict.py data/test_keypoints/Writing/yt_test1_front_0.npz
 
 # 6) 비교 실험 (모델 3종 × 관절 2종 × 클래스 가중치 × 회전 정규화, seed 3개) → results/experiments/final_A/
