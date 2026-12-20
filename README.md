@@ -205,6 +205,125 @@ CPU에서 2)~4)는 몇 분, 6)은 설정 24개 × seed 3개라 1시간 정도 �
 
 ### 실험의 흐름 (진단 → 바꾼 것 → 결과 → 해석)
 
+보고서 10쪽의 실험 표와 같습니다. 각 행의 "다음"이 다음 행의 진단이 됩니다. 7~9는 12/17 평가 이후에 추가했습니다(아래 "평가 이후 변경 사항").
+
+| # | 진단 (앞 결과에서 찾은 문제) | 바꾼 것 (하나) | 결과 | 해석 → 다음 |
+|---|---|---|---|---|
+| 1 | 얼굴을 묻고 엎드리면 검출 1~15% → 빈 프레임이 이어 붙어 가짜 움직임 | 품질 기준 + 고개를 옆으로 돌려 재촬영 | 재촬영 구간 검출 99~100%, 테스트 Sleeping 5/6 (seed 3개 합) | 데이터 품질부터 확보 → 이제 모델을 비교할 수 있음 |
+| 2 | 무작위 분할에서 Stretching 파일 1개만 바꿔도 다른 클래스의 val 영상이 통째로 바뀜. 같은 원본 조각이 train·val에 섞임 | 45° 영상 전체를 val로 고정 | Stretching A/B val 차이(1D-CNN) 7.6%p → 3.9%p, 테스트는 B가 10%p 낮음 (63.3 vs 53.3) | 처음 차이는 분할이 만든 착시 → A 유지. 공정한 비교 기준 확보 → 다음: 입력 잡음부터 |
+| 3 | 고정 val에서도 56%. 하체는 책상에 가려 MediaPipe가 추측한 값(잡음) | 상반신 관절(0~22)만 | val CNN 56.0 → 60.2, MLP 56.0 → 57.9. 테스트 변화 없음 | 잡음은 테스트 오류의 주원인 아님. 남은 문제: Writing으로 쏠림 |
+| 4 | 대부분을 Writing으로 예측(초기 val에서 Phone 207창 중 151창). 학습 창 Writing 1184 vs Sleeping 234 → 불균형 가설 | 클래스 가중치 N/(K·n_c) (Sleeping 2.67, Writing 0.53) | MLP val 56.0 → 55.8. Phone·Sleeping val 창 정답 여전히 0 | **불균형은 원인이 아님** → 다른 가설 필요 |
+| 5 | val 영상을 바꾸면 쏠리는 클래스만 바뀜(Writing → Typing). 몸 방향이 카메라에 따라 −80° ~ +13° | 창 단위 회전 정규화 (어깨선을 정면으로) | 전신 val MLP 56.0 → 57.8, CNN 56.0 → 58.5, LSTM 56.3 → 59.0. 테스트 합계 같음 (단 Typing 4→6, Writing 5→3) | 카메라 각도는 **원인의 일부**. Phone은 여전히 0 → 다음: 모델이 시간 정보를 못 쓰나? |
+| 6 | 입력·손실을 바꿔도 Phone 0/6. MLP는 (30, 99)를 펼치면서 시간 순서를 잃어 손의 짧은 움직임을 못 본다는 가설 | 모델 MLP → 1D-CNN·LSTM (시간축 유지) | val CNN 61.7 vs MLP 56.0, 테스트 MLP 66.7, CNN 63.3~66.7, LSTM 53.3~66.7. Phone 모두 0/6 | 차이가 표준편차 안 → 가설 기각, **Baseline MLP 유지**. 병목은 입력(손가락·물체) |
+| 7 | 모든 설정에서 테스트 Phone 0/6 (Writing·Stretching으로 오분류) | (평가 이후) 손가락 관절 + 휴대폰 위치 입력 | Phone 0/6 → 5/6, 테스트 66.7 → 83.3 | 진단 확인. 단 손이 안 잡힌 구간(Typing 1:38)은 새로 틀림 |
+| 8 | 손이 안 잡힌 창(손 입력 = 0)에서 손·폰 모델이 틀림 | (평가 이후) 손 검출률 < 0.5인 창은 Pose 모델 확률 사용 | 테스트 3 seed 합 MLP 25 → 27/30, CNN 25 → 23/30 | 모델마다 반대 → 일관된 개선 아님. 다음: 손 없는 창을 학습에서 보게 |
+| 9 | 손 없는 창은 학습의 7.5%뿐 → 0 입력을 처음 봐서 아무렇게나 답한다는 가설 | (평가 이후) 학습 때 창의 30%에서 손 입력을 0으로 지움 | val MLP 57.2 → 56.0 (CNN 69.7 → 65.8), 테스트 25 → 21/30 (CNN 23/30), Phone 5 → 3/6 (CNN 2/6) | **가설 기각**. 정보가 화면에 없음 → 데이터 쪽(손이 보이게 촬영, 손 부분을 잘라 다시 검출) |
+
+### 한계
+- 0.5초 넘게 가려진 관절은 보간하지 않고 원래 값 유지
+- MediaPipe 3D 좌표는 골반 중심이라 점프·이동 궤적이 없음
+- dance2에서 실제로 뒤돈 약 9프레임도 P3가 오검출로 보고 뒤집음 (MediaPipe가 얼굴까지 거울처럼 뒤집어 데이터만으로 구분 불가)
+
+---
+
+## 2. Desk Study Action Recognition
+
+책상 앞에서 하는 행동 5가지를 **MediaPipe 신체 키포인트만으로** 분류합니다.
+스터디 타이머 앱은 타이머가 켜진 시간만 기록할 뿐 실제로 공부했는지는 모릅니다. 포즈로 행동을 분류하면 화면을 녹화하지 않고도 집중 시간과 딴짓 시간을 기록할 수 있습니다.
+
+### 라벨 정의
+
+| 클래스 | 라벨 규칙 |
+|---|---|
+| Phone (휴대폰) | 휴대폰을 얼굴 높이로 들거나 책상에 두고 보며 화면을 만짐 |
+| Sleeping (졸기) | 고개를 옆으로 돌려 책상에 엎드리거나, 의자에 뒤로 기대 눈을 감음 |
+| Stretching (기지개) | 앉은 채로 두 팔을 머리 위·옆으로 뻗음 |
+| Typing (타이핑) | 두 손이 키보드 위에서 번갈아 움직임 |
+| Writing (필기) | 펜을 쥐고 종이 위에서 손이 움직임 |
+
+- 촬영할 때 행동 사이에 3초씩 멈추고, `data/youtube_list.csv`에 행동별 시작·끝 시각을 적어 **전환 동작은 잘라냄**
+- 라벨 번호는 폴더 이름의 알파벳 순서 (`data/dataset/labels.json`: Phone 0 … Writing 4)
+- 얼굴을 팔에 묻고 엎드린 자세는 검출률이 0~67%라 제외하고, 고개를 옆으로 돌린 자세로 다시 촬영 (아래 "품질 기준")
+
+### 데이터
+
+| 구분 | 출처 | 구간 수 | 쓰임 |
+|---|---|---|---|
+| 학습 | 직접 촬영 측면·정면 영상 + YouTube 공부 영상 4개 | 24 | 학습 |
+| 검증 (val) | 직접 촬영 **45° 영상 전체** (`data/val_split.json`으로 고정) | 5 (클래스당 1) | epoch 선택 |
+| 테스트 | **다른 장소·옷·카메라 높이**에서 따로 촬영한 정면 영상 | 10 (클래스당 2) | 최종 평가 |
+| 어려운 조건 테스트 | 근접·저각도 옛 영상 (Phone, Sleeping) | 2 | 참고용 |
+
+- 클래스별 구간 수 (학습+val): Phone 3, Sleeping 6, Stretching 5, Typing 6, Writing 9 → 1초 창 기준 train 3126 / val 747
+- 키포인트: MediaPipe BlazePose world landmarks (`model_complexity=2`), 30fps, `npz["data"]` = `[frame, landmark, x, y, z, visibility]`
+- **품질 기준** (`data/youtube_quality.csv`): 검출률 ≥ 90%, 팔 관절 visibility ≥ 0.5, 10초 이상. 미달 구간은 `data/excluded_keypoints/`로 뺌
+- 원본 영상은 개인정보·저작권 때문에 올리지 않았고, **키포인트부터 다시 실행**할 수 있습니다.
+- 한계: 학습·테스트 모두 **같은 사람**(본인)이 등장합니다. 장소·옷·카메라는 다르지만 사람은 독립이 아닙니다.
+
+### 실행 (키포인트가 들어 있으므로 2)부터 바로 실행 가능)
+
+```bash
+# 1) (영상이 있을 때만) 영상 구간 → 키포인트 + 품질 검사
+#    data/youtube_list.csv 의 각 줄(클래스, 영상, 시작, 끝, split)을 읽어 추출
+#    → data/raw_keypoints | test_keypoints | hard_test_keypoints/<Class>/*.npz
+python scripts/p1_youtube.py
+
+# 2) 키포인트 → 학습 데이터 (30프레임 창, 15프레임 간격, val은 data/val_split.json의 영상)
+python scripts/p2_create_dataset.py
+
+# 3) Baseline MLP 학습 → checkpoints/best_mlp.pth
+python scripts/p3_train_mlp.py
+
+# 4) 테스트 영상 전체 평가 → results/confusion_matrix.png, classification_report.txt, test_predictions.csv
+python scripts/p5_evaluate.py
+
+# 5) 테스트 영상 1개 예측 (모든 창의 확률 평균) + Viser 3D 재생
+python scripts/p4_predict.py data/test_keypoints/Writing/yt_test1_front_0.npz
+
+# 6) 비교 실험 (모델 3종 × 관절 2종 × 클래스 가중치 × 회전 정규화, seed 3개) → results/experiments/final_A/
+python scripts/p6_experiments.py --class-weight --norm --tag final_A
+#    스트레칭 데이터 변형(잘라 쓴 구간 A vs 전체 B) 비교 → results/experiments/final_B/
+python scripts/p6_make_variant.py stretch_full
+python scripts/p6_experiments.py --norm --raw-dir data/variants/stretch_full --tag final_B
+
+# 7) (테스트 원본 영상이 있을 때만) 데모 영상: 1초 창 예측 라벨을 영상 위에 표시 → results/demo/
+python scripts/p7_demo_video.py test1_front.mp4
+
+# 8) (평가 이후) 손가락 관절·휴대폰 위치 추가 실험
+#    추출은 원본 영상이 있을 때만 필요 (결과 npz가 data/hand_keypoints/에 들어 있음)
+python scripts/p8_extract_hands_phone.py --split train   # + --split test
+python scripts/p8_experiments.py                          # → results/experiments/hands_phone/
+python scripts/p8_experiments.py --save-model             # MLP Pose+손+폰, seed 0 → checkpoints/mlp_hands_phone.pth
+python scripts/p7_demo_video.py test1_front.mp4 --hands   # 손·폰 모델 데모 영상 (원본 영상이 있을 때만)
+python scripts/p9_hand_fallback.py                       # 손이 안 보이는 창은 Pose 모델로 → results/experiments/hand_fallback/
+python scripts/p10_hand_dropout.py                       # 학습 때 손 입력 30% 지우기 → results/experiments/hand_dropout/
+```
+
+CPU에서 2)~4)는 몇 분, 6)은 설정 24개 × seed 3개라 1시간 정도 걸립니다.
+
+### 결과
+
+**Baseline MLP** (p2 → p3 → p5, seed 42): val 56.0%, 테스트 영상 6/10 (60%), 창 단위 55.4%
+
+![Baseline 혼동행렬](results/confusion_matrix.png)
+
+**비교 실험** (seed 0·1·2 평균 ± 표준편차, 전체 표: `results/experiments/final_A/summary.md`)
+
+| 설정 | 파라미터 | val (%) | 테스트 영상 (%) |
+|---|---|---|---|
+| MLP 전신 (Baseline과 같은 구조) | 388,869 | 56.0 ± 0.1 | 66.7 ± 4.7 |
+| MLP 상반신 (관절 0~22) | 273,669 | 57.9 ± 1.9 | 66.7 ± 9.4 |
+| 1D-CNN 전신 | 52,869 | 56.0 ± 1.4 | 63.3 ± 4.7 |
+| 1D-CNN 상반신 | 43,269 | 60.2 ± 1.7 | 60.0 ± 8.2 |
+| 1D-CNN 상반신 + 클래스 가중치 | 43,269 | **61.7 ± 0.4** | 66.7 ± 4.7 |
+| MLP 전신 + 클래스 가중치 | 388,869 | 55.8 ± 0.2 | 63.3 ± 9.4 |
+| MLP 전신 + 회전 정규화 | 388,869 | 57.8 ± 1.6 | 66.7 ± 4.7 |
+| 1D-CNN 전신 + 회전 정규화 | 52,869 | 58.5 ± 2.4 | 66.7 ± 4.7 |
+
+테스트 영상은 10개라 1개 = 10%p입니다. 표준편차 안의 차이는 "차이 없음"으로 봅니다.
+
+### 실험의 흐름 (진단 → 바꾼 것 → 결과 → 해석)
+
 | 진단 | 바꾼 것 | 결과 | 해석 |
 |---|---|---|---|
 | 얼굴을 묻고 엎드리면 검출 0~15% → 빈 프레임이 이어 붙어 가짜 움직임 | 품질 기준 + 고개를 옆으로 돌려 재촬영 | 검출 99~100%, 테스트 Sleeping 5/6 | 데이터 품질이 먼저 |
